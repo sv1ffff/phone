@@ -1,0 +1,14 @@
+namespace phone
+
+/// The numbers the README prints.
+pub fn demo() -> str {
+    let out = ""
+    let home = parse("0100 651 813", "EG") ?? Phone { country: "", national: "" }
+    out.push(e164(home))
+    out.push("\n")
+    out.push(format_national(home))
+    out.push("\n")
+    let gulf = parse("+966 55 123 4567", "") ?? Phone { country: "", national: "" }
+    out.push(e164(gulf))
+    out
+}

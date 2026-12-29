@@ -1,0 +1,93 @@
+namespace phone
+
+fn eg(text: str) -> Phone {
+    parse(text, "EG") ?? Phone { country: "0", national: "" }
+}
+
+test "an egyptian mobile written the way people write it" {
+    let p = eg("0100 651 813")
+    assert p.country == "20"
+    assert p.national == "100651813"
+    assert e164(p) == "+20100651813"
+    assert national(p) == "0100651813"
+    assert format_national(p) == "0100 651 813"
+}
+
+test "a number that carries its own country code needs no region given" {
+    let plus = parse("+20 100 651 813", "") ?? Phone { country: "0", national: "" }
+    let double = parse("0020100651813", "") ?? Phone { country: "0", national: "" }
+    assert e164(plus) == "+20100651813"
+    assert e164(double) == "+20100651813"
+}
+
+test "brackets, dashes, dots and slashes are ignored" {
+    assert e164(eg("(0100) 651-813")) == "+20100651813"
+    assert e164(eg("0100.651.813")) == "+20100651813"
+    assert e164(eg("0100/651/813")) == "+20100651813"
+}
+
+test "other countries work the same way" {
+    let us = parse("(555) 123-4567", "US") ?? Phone { country: "0", national: "" }
+    assert e164(us) == "+15551234567"
+    assert national(us) == "5551234567"
+    let gb = parse("07911 123456", "GB") ?? Phone { country: "0", national: "" }
+    assert e164(gb) == "+447911123456"
+    assert national(gb) == "07911123456"
+    let sa = parse("+966 55 123 4567", "") ?? Phone { country: "0", national: "" }
+    assert e164(sa) == "+966551234567"
+}
+
+test "the region can be written in either case" {
+    let lower = parse("0100651813", "eg") ?? Phone { country: "0", national: "" }
+    let upper = parse("0100651813", "EG") ?? Phone { country: "0", national: "" }
+    assert e164(lower) == e164(upper)
+}
+
+test "a number with no digits says so" {
+    let outcome: Result<Phone, Malformed> = try parse("not a number", "EG")
+    if outcome is .Err(bad) {
+        assert bad.reason == "there are no digits in it"
+        return
+    }
+    assert false
+}
+
+test "a number that is too short says how long it should be" {
+    let outcome: Result<Phone, Malformed> = try parse("12345", "EG")
+    if outcome is .Err(bad) {
+        assert bad.reason == "a 20 number has 9 to 10 digits after the country code, this one has 5"
+        assert Malformed.describe(bad) == "not a phone number: a 20 number has 9 to 10 digits after the country code, this one has 5 (in \"12345\")"
+        return
+    }
+    assert false
+}
+
+test "an unknown region says so" {
+    let outcome: Result<Phone, Malformed> = try parse("12345", "ZZ")
+    if outcome is .Err(bad) {
+        assert bad.reason == "the region \"ZZ\" is not one this package knows"
+        return
+    }
+    assert false
+}
+
+test "a country code this package does not know is refused" {
+    let outcome: Result<Phone, Malformed> = try parse("+999 123456789", "")
+    if outcome is .Err(bad) {
+        assert bad.reason == "the country code is not one this package knows"
+        return
+    }
+    assert false
+}
+
+test "an egyptian mobile starts with one after the country code" {
+    assert is_mobile(eg("0100651813"))
+    assert !is_mobile(eg("0233456789"))
+}
+
+test "the country code table answers for the region" {
+    assert calling_code("EG") == "20"
+    assert calling_code("sa") == "966"
+    assert calling_code("US") == "1"
+    assert calling_code("ZZ") == ""
+}
