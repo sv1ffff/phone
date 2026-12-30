@@ -1,5 +1,7 @@
 # phone
 
+[![BloodPkg](https://bloodpkg.org/badge/sv1ffff/phone.svg)](https://bloodpkg.org/pkg/sv1ffff/phone/)
+
 Reads a phone number the way people write it and gives back one form to store.
 
 ```
